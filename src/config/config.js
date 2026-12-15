@@ -1,17 +1,25 @@
 require("dotenv").config();
+
+const pgConfig = {
+  username: process.env.NEONUSER || process.env.PGUSER,
+  password: process.env.NEONPASSWORD || process.env.PGPASSWORD,
+  database: process.env.NEONDATABASE || process.env.PGDATABASE,
+  host: process.env.NEONHOST || process.env.PGHOST,
+  dialect: "postgres",
+  dialectOptions: {
+    ssl: {
+      require: true,
+      rejectUnauthorized: false,
+    },
+  },
+};
+
 const config = {
   development: {
     username: process.env.PGUSER,
     password: process.env.PGPASSWORD,
     database: process.env.PGDATABASE,
     host: process.env.PGHOST,
-    dialect: "postgres",
-  },
-  production: {
-    username: process.env.NEONUSER,
-    password: process.env.NEONPASSWORD,
-    database: process.env.NEONDATABASE,
-    host: process.env.NEONHOST,
     dialect: "postgres",
     dialectOptions: {
       ssl: {
@@ -20,6 +28,7 @@ const config = {
       },
     },
   },
+  production: pgConfig,
 };
 
 module.exports = config;
