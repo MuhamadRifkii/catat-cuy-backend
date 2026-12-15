@@ -90,13 +90,40 @@ const login = async (req, res) => {
 
 const googleLogin = async (req, res) => {
   try {
-    const { token } = req.body;
-    const ticket = await googleClient.verifyIdToken({
-      idToken: token,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+    const { token, accessToken } = req.body;
+    let email;
+    let name;
 
-    const { email, name } = ticket.getPayload();
+    if (accessToken) {
+      const userInfoRes = await fetch(
+        "https://www.googleapis.com/oauth2/v3/userinfo",
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }
+      );
+      if (!userInfoRes.ok) {
+        return res
+          .status(401)
+          .json({ message: "Token Google tidak valid atau kedaluwarsa" });
+      }
+      const profile = await userInfoRes.json();
+      email = profile.email;
+      name = profile.name || (email ? email.split("@")[0] : "Pengguna");
+    } else if (token) {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: token,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+      const payload = ticket.getPayload();
+      email = payload.email;
+      name = payload.name;
+    } else {
+      return res.status(400).json({ message: "Token Google diperlukan" });
+    }
+
+    if (!email) {
+      return res.status(400).json({ message: "Email Google tidak ditemukan" });
+    }
 
     let user = await User.findOne({ where: { email } });
 
